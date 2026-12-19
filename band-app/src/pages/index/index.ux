@@ -420,4 +420,46 @@ export default {
   text-align: center;
   width: 100%;
 }
+/*
+ * Redmi Watch 5 / Redmi Watch 6 (432x514, rectangular, DPR 2.0).
+ *
+ * manifest.json keeps designWidth 192 for the Xiaomi Smart Band 9
+ * (192x490, pill-shaped). On a 432 px wide screen one design px is
+ * 432 / 192 = 2.25 physical px, so the screen height is only
+ * 514 / 2.25 ≈ 228 design px instead of 490. These overrides shrink every row
+ * so icon + title + distance + road + exit stay inside that height; the base
+ * styles above remain untouched for the Band 9 (shape: pill-shaped).
+ * Vela reports Redmi Watch 5/6 as (shape: rect) and the official media query
+ * support table lists both devices (API Level 2+).
+ *
+ * Height budget (worst case: all five elements, line-height 1.5):
+ *   icon 68 + title 24*1.5 + distance-short 40*1.5 + road 19*1.5 + exit 13*1.5
+ *   = 212 design px <= 228 design px.
+ * Physical sizes on Redmi Watch: icon 153, title 54, distance 90/81, road 43,
+ * exit 29 px — larger than the Band 9 values, matching the bigger panel.
+ */
+@media (shape: rect) {
+  .nav-icon {
+    width: 68px;
+    height: 68px;
+  }
+  .title {
+    font-size: 24px;
+  }
+  .diag-line {
+    font-size: 10px;
+  }
+  .distance {
+    font-size: 36px;
+  }
+  .distance-short {
+    font-size: 40px;
+  }
+  .road {
+    font-size: 19px;
+  }
+  .exit {
+    font-size: 13px;
+  }
+}
 </style>

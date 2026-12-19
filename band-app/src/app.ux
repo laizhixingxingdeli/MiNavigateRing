@@ -106,7 +106,10 @@ export default {
           // the vibration has its own guard and never shares the frame's try.
           if (result.vibrate) {
             try {
-              vibrator.vibrate({ mode: "short" });
+              // Vela on Redmi Watch 5/6 only exposes the predefined long/short
+              // modes (no amplitude parameter), so "long" is the strongest
+              // single vibration the quick app can request.
+              vibrator.vibrate({ mode: "long" });
             } catch (vibrateErr) {
               // Vibration is best-effort: never let it drop the ack below.
             }
