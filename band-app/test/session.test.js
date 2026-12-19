@@ -295,8 +295,8 @@ test("app.ux parses a frame string once and the inbound ring stays bounded", () 
       }
     },
     __vibrator: {
-      vibrate() {
-        vibrations.push("short");
+      vibrate(options) {
+        vibrations.push(options && options.mode ? options.mode : "default");
       }
     }
   });
@@ -328,6 +328,7 @@ test("app.ux parses a frame string once and the inbound ring stays bounded", () 
   assert.strictEqual(acks.length, 1);
   assert.strictEqual(acks[0].refId, "probe-vm-9");
   assert.strictEqual(vibrations.length, 1);
+  assert.strictEqual(vibrations[0], "long", "turn reminder should request the stronger long vibration mode");
 
   // A repeated frame with the same action id is not re-parsed a second time and
   // still costs exactly one parse.

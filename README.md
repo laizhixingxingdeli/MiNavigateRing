@@ -1,10 +1,10 @@
 # MiNavigateRing（导航环）
 
-把手机上**高德地图**的步行 / 骑行导航，同步到**小米手环 9 NFC** 的一个独立导航页：转向箭头、距下一转向的距离、路名；换转向或临近路口时手环震动。手机锁屏后继续工作。
+把手机上**高德地图**的步行 / 骑行导航，同步到**小米手环 9 NFC** 或 **Redmi Watch 5 / Redmi Watch 6** 的一个独立导航页：转向箭头、距下一转向的距离、路名；换转向或临近路口时手环震动。手机锁屏后继续工作。
 
-> **English summary** — An Android app plus a Xiaomi Vela quick app (RPK) that mirror Amap (AutoNavi) walking / cycling turn-by-turn instructions from a phone to a Xiaomi Smart Band 9 NFC. The phone reads Amap's ongoing-navigation notification (text only), parses direction / distance / road, and sends compact JSON to the band through Xiaomi's official wearable SDK (via the Mi Fitness app). The band page shows the arrow, distance and road name, and vibrates on a new turn or when a turn is close. Personal project, tested on one phone/band combination only (see [Verification status](#验证状态)); not affiliated with or endorsed by Xiaomi or Amap. MIT licensed.
+> **English summary** — An Android app plus a Xiaomi Vela quick app (RPK) that mirror Amap (AutoNavi) walking / cycling turn-by-turn instructions from a phone to a Xiaomi Smart Band 9 NFC or a Redmi Watch 5 / Redmi Watch 6. The phone reads Amap's ongoing-navigation notification (text only), parses direction / distance / road, and sends compact JSON to the wearable through Xiaomi's official wearable SDK (via the Mi Fitness app). The page shows the arrow, distance and road name, and vibrates on a new turn or when a turn is close. Personal project, tested on one phone/band combination only (see [Verification status](#验证状态)); Redmi Watch support is adapted from the official Vela docs but has not been verified on hardware. Not affiliated with or endorsed by Xiaomi or Amap. MIT licensed.
 
-**非官方项目**：与小米、高德无关，也未获得其认可。仅供个人学习和自用，使用风险自负（给手环安装第三方应用有风险，请先读 [小米官方 Vela 文档](https://iot.mi.com/vela/quickapp/)）。
+**非官方项目**：与小米、高德无关，也未获得其认可。仅供个人学习和自用，使用风险自负（给手环或手表安装第三方应用有风险，请先读 [小米官方 Vela 文档](https://iot.mi.com/vela/quickapp/)）。
 
 ## 它是怎么工作的
 
@@ -42,6 +42,8 @@
 
 下列结论来自作者本人的一台设备组合：**Redmi K90 至尊版（HyperOS 3.0 / Android 16）+ 小米手环 9 NFC（固件 3.1.32）+ 小米运动健康 3.59.1**，2026 年 10 月。其他手机、固件、系统版本都没有验证过。
 
+**Redmi Watch 5 / Redmi Watch 6**：同一份手机 APK 和 RPK 通过 `@media (shape: rect)` 增加方屏布局（432×514），接口层面只有官方文档依据，**没有在真机上安装或运行过**，详见 [docs/redmi-watch.md](docs/redmi-watch.md)。
+
 | 项 | 状态 |
 |---|---|
 | 读取高德真实导航通知，解析出“N 米后左转”“直行 N 米”等样本 | 已在真机确认（步行） |
@@ -50,6 +52,7 @@
 | 手环显示“暂无导航”、文字居中 | 已由作者目视确认 |
 | 只在导航期间持有唤醒锁、空闲时不持有 | 已在真机测量 |
 | 覆盖安装 / 手机重启 / 进程被划掉后导航桥自动恢复，通知监听自动重绑 | 已观察到（前提：本应用和小米运动健康都已设自启动、省电策略“无限制”，否则息屏后会被系统冻结） |
+| Redmi Watch 5 / 6 方屏布局与连接 | 未在真机验证（布局有单测 `band-app/test/watch-layout.test.js`；接口按官方文档适配） |
 | 骑行模式的真实导航 | 未验证（只有协议和单测） |
 | 转向与临近提醒的震动手感 | 已实现，真机体感未专门验证 |
 | 连续 30 分钟以上的锁屏 / 口袋场景、手环运动记录中被顶掉的行为、长时间空闲后后台拉起 | 未验证 |
@@ -86,14 +89,14 @@ cd .. && node scripts/build-rpk.js
 ```
 
 - 手环应用和手机应用**必须同包名、同签名证书**（官方 interconnect 的要求），所以 RPK 用的是手机端 `app/signing/` 里的同一份证书，请先完成一次手机端构建。构建细节见 [docs/rpk-build.md](docs/rpk-build.md)。
-- 手环页是 UX + JavaScript（`band-app/src`），designWidth 192，面向 192×490 的屏幕。
+- 手环页是 UX + JavaScript（`band-app/src`），designWidth 192：胶囊屏（小米手环 9，192×490）使用基准样式，矩形屏（Redmi Watch 5 / 6，432×514）通过 `@media (shape: rect)` 自动换成紧凑布局，不需要单独构建。
 
 ### 测试
 
 ```bash
 ./gradlew :app:testDebugUnitTest                   # 手机端单测，49 项
 cd band-app && npm install                         # 先装依赖
-cd .. && node --test band-app/test/startup.test.js band-app/test/session.test.js band-app/test/codec.test.js
+cd .. && node --test band-app/test/startup.test.js band-app/test/session.test.js band-app/test/codec.test.js band-app/test/watch-layout.test.js
 ```
 
 `scripts/test-product-runtime.js`（手环页的“宿主门禁”）依赖作者本机上一个只读的快应用运行层（路径写死在脚本里），**外部环境无法直接运行**。`tests/` 下的 Python 脚本是实机探针工具的测试，也和作者的设备环境相关。
@@ -103,7 +106,7 @@ cd .. && node --test band-app/test/startup.test.js band-app/test/session.test.js
 目前仓库不提供预编译的 APK / RPK，请先按上面的“构建”自己生成。
 
 1. **手机**：`adb install -r app/build/outputs/apk/debug/app-debug.apk`。
-2. **手环**：把 RPK 手动装到手环上。可参考小米官方资料里的“Debug → 第三方应用 → 安装 RPK”路径（需要对应版本的小米运动健康，见 [PROJECT_SPEC.md](PROJECT_SPEC.md) 第 10 节），或使用第三方蓝牙安装工具。装之前请核对哈希，不要装来路不明的包。
+2. **手环 / 手表**：把 RPK 手动装到设备上。小米手环 9 和 Redmi Watch 5 / 6 用的是同一个包。可参考小米官方资料里的“Debug → 第三方应用 → 安装 RPK”路径（需要对应版本的小米运动健康，见 [PROJECT_SPEC.md](PROJECT_SPEC.md) 第 10 节），或使用第三方蓝牙安装工具。装之前请核对哈希，不要装来路不明的包。Redmi Watch 5 / 6 的注意事项见 [docs/redmi-watch.md](docs/redmi-watch.md)。
 
 ## 首次设置
 
@@ -195,6 +198,7 @@ PROJECT_SPEC.md       首版需求、状态表、验收标准
 | [lockscreen-minimal.md](docs/lockscreen-minimal.md) | 锁屏后的发送链路、唤醒锁规则、自测步骤 |
 | [phone-ui-redesign.md](docs/phone-ui-redesign.md) | 手机主页设计 |
 | [band-readability.md](docs/band-readability.md) | 手环页的可读性设计 |
+| [redmi-watch.md](docs/redmi-watch.md) | Redmi Watch 5 / 6 方屏适配说明（未实机验证） |
 | [rpk-build.md](docs/rpk-build.md)、[package-identity.md](docs/package-identity.md) | RPK 构建与签名包身份核验 |
 | [sdk-provenance.md](docs/sdk-provenance.md) | 官方 SDK 的来源、版本与哈希 |
 
